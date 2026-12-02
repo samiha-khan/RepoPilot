@@ -27,17 +27,16 @@ services:
         condition: service_healthy
 
   db:
-    image: pgvector/pgvector:pg16
+    image: postgres:16
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-repofix}
-      POSTGRES_TEST_DB: ${POSTGRES_TEST_DB:-repofix_test}
-      POSTGRES_USER: ${POSTGRES_USER:-repofix}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-repofix}
+      POSTGRES_DB: ${POSTGRES_DB:-repopilot}
+      POSTGRES_USER: ${POSTGRES_USER:-repopilot}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-repopilot}
     ports:
       - "5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./docker/postgres/init-test-db.sh:/docker-entrypoint-initdb.d/10-init-test-db.sh:ro
+      - ./docker/postgres/init-test-db.sql:/docker-entrypoint-initdb.d/10-init-test-db.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s

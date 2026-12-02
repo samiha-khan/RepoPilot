@@ -65,6 +65,9 @@ class DatabaseWriter:
                         repository.source_files.append(source_file)
 
                     session.flush()
+                    # The database fills in updated_at itself, so load it now: once the
+                    # repository is detached it can no longer be fetched on demand.
+                    session.refresh(repository)
                     session.expunge(repository)
 
                 return repository

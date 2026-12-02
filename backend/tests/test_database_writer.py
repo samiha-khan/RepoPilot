@@ -312,3 +312,27 @@ def test_rejects_empty_repository_metadata(
 
     with pytest.raises(DatabaseWriteError, match=message):
         writer.write(make_index_result(), owner=owner, name=name, url=url)
+
+
+def test_returned_repository_can_be_read_after_its_row_was_updated(
+    db_session_factory: sessionmaker[Session],
+) -> None:
+    """Re-indexing a repository whose stored details differ updates its row.
+
+    The database sets updated_at itself on that update, so the value has to be
+    loaded before the repository is handed back. Otherwise reading it later,
+    for example to build the API response, fails with DetachedInstanceError.
+    """
+    from app.schemas.repository import RepositoryResponse
+
+    writer = DatabaseWriter(session_factory=db_session_factory)
+    first = make_index_result(make_indexed_file())
+    writer.write(first, owner="octocat", name="demo", url="https://github.com/octocat/demo",
+                 default_branch="main")
+
+    repository = writer.write(first, owner="octocat", name="demo",
+                              url="https://github.com/octocat/demo", default_branch=None)
+
+    response = RepositoryResponse.model_validate(repository)
+    assert response.default_branch is None
+    assert response.updated_at is not None
